@@ -1,0 +1,719 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AURA — AI Personal Stylist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#0f172a;
+    --surface:#1e293b;
+    --surface-2:#243349;
+    --line:rgba(148,163,184,.18);
+    --text:#e2e8f0;
+    --muted:#94a3b8;
+    --accent:#22d3ee;
+    --accent-2:#38bdf8;
+    --gold:#f5c451;
+    --glass:rgba(30,41,59,.55);
+    --radius:20px;
+    --shadow:0 20px 60px rgba(0,0,0,.45);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:'Poppins',system-ui,sans-serif;
+    background:
+      radial-gradient(900px 600px at 80% -10%, rgba(34,211,238,.10), transparent 60%),
+      radial-gradient(700px 500px at -10% 110%, rgba(56,189,248,.10), transparent 55%),
+      var(--bg);
+    color:var(--text);
+    min-height:100vh;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,.brand{font-family:'Space Grotesk',sans-serif;letter-spacing:-.02em}
+  .muted{color:var(--muted)}
+
+  /* ---------- Shell ---------- */
+  .app{max-width:1180px;margin:0 auto;padding:22px 20px 120px}
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 18px;margin-bottom:24px;
+    background:var(--glass);backdrop-filter:blur(16px);
+    border:1px solid var(--line);border-radius:18px;
+    position:sticky;top:14px;z-index:30;
+  }
+  .brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:20px}
+  .logo{
+    width:38px;height:38px;border-radius:11px;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));
+    display:grid;place-items:center;color:#04141a;font-weight:800;
+    box-shadow:0 8px 24px rgba(34,211,238,.35);
+  }
+  .brand small{display:block;font-size:11px;font-weight:400;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+  .nav{display:flex;gap:6px;background:rgba(15,23,42,.5);padding:6px;border-radius:14px;border:1px solid var(--line)}
+  .nav button{
+    font-family:inherit;font-size:13.5px;font-weight:500;color:var(--muted);
+    background:transparent;border:0;padding:9px 16px;border-radius:10px;cursor:pointer;
+    transition:.25s;white-space:nowrap;
+  }
+  .nav button:hover{color:var(--text)}
+  .nav button.active{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#04141a;font-weight:600}
+
+  /* ---------- Screens ---------- */
+  .screen{display:none;animation:fade .5s ease}
+  .screen.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+  /* ---------- Stylist ---------- */
+  .stage{display:grid;grid-template-columns:1.05fr 1fr;gap:24px}
+  @media(max-width:900px){.stage{grid-template-columns:1fr}}
+
+  .model-card{
+    position:relative;background:var(--glass);backdrop-filter:blur(16px);
+    border:1px solid var(--line);border-radius:var(--radius);
+    padding:26px;display:flex;flex-direction:column;align-items:center;
+    min-height:560px;justify-content:center;overflow:hidden;box-shadow:var(--shadow);
+  }
+  .model-card::before{
+    content:"";position:absolute;inset:0;
+    background:radial-gradient(420px 320px at 50% 18%, rgba(56,189,248,.16), transparent 60%);
+    pointer-events:none;
+  }
+  .model-tag{
+    position:absolute;top:18px;left:18px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--accent);border:1px solid rgba(34,211,238,.4);padding:6px 12px;border-radius:999px;
+    background:rgba(34,211,238,.08);
+  }
+  .pedestal{
+    position:relative;height:440px;display:grid;place-items:center;margin-top:10px;
+  }
+  .pedestal::after{
+    content:"";position:absolute;bottom:6px;left:50%;transform:translateX(-50%);
+    width:230px;height:34px;border-radius:50%;
+    background:radial-gradient(closest-side, rgba(0,0,0,.55), transparent);
+    filter:blur(2px);
+  }
+  .model-img{
+    height:420px;width:auto;object-fit:contain;border-radius:14px;
+    animation:float 5s ease-in-out infinite;
+    filter:drop-shadow(0 26px 40px rgba(0,0,0,.55));
+    transition:opacity .45s ease, transform .45s ease;
+  }
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+  .model-img.swapping{opacity:0;transform:scale(.96)}
+  .look-name{margin-top:14px;font-size:13px;color:var(--muted)}
+  .look-name b{color:var(--text)}
+
+  .panel{display:flex;flex-direction:column;gap:18px}
+  .card{
+    background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--line);
+    border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);
+  }
+  .card h2{font-size:18px;margin-bottom:4px}
+  .card .sub{font-size:13px;color:var(--muted);margin-bottom:16px}
+
+  .chat{display:flex;flex-direction:column;gap:12px;min-height:150px}
+  .bubble{
+    max-width:90%;padding:13px 16px;border-radius:16px;font-size:14px;line-height:1.55;
+    animation:pop .35s ease;
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  .bubble.ai{align-self:flex-start;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.25);border-bottom-left-radius:4px}
+  .bubble.user{align-self:flex-end;background:var(--surface-2);border:1px solid var(--line);border-bottom-right-radius:4px}
+  .typing{display:inline-flex;gap:4px;align-items:center}
+  .typing span{width:7px;height:7px;border-radius:50%;background:var(--accent);animation:blink 1.2s infinite}
+  .typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+  @keyframes blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-3px)}}
+
+  .controls{display:flex;gap:12px;align-items:center;margin-top:18px;flex-wrap:wrap}
+  .mic{
+    width:62px;height:62px;border-radius:50%;border:0;cursor:pointer;flex:none;
+    background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#04141a;
+    display:grid;place-items:center;box-shadow:0 12px 30px rgba(34,211,238,.4);
+    transition:.25s;
+  }
+  .mic:hover{transform:translateY(-2px)}
+  .mic.listening{animation:pulse 1.3s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,211,238,.5)}70%{box-shadow:0 0 0 18px rgba(34,211,238,0)}100%{box-shadow:0 0 0 0 rgba(34,211,238,0)}}
+  .mic svg{width:26px;height:26px}
+  .mic-hint{font-size:13px;color:var(--muted)}
+
+  .quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+  .chip{
+    font-family:inherit;font-size:12.5px;color:var(--text);cursor:pointer;
+    background:rgba(15,23,42,.6);border:1px solid var(--line);padding:8px 13px;border-radius:999px;transition:.2s;
+  }
+  .chip:hover{border-color:var(--accent);color:var(--accent)}
+
+  .feedback{display:flex;gap:10px;margin-top:14px}
+  .btn{
+    font-family:inherit;font-weight:600;font-size:14px;border:0;border-radius:12px;padding:12px 18px;cursor:pointer;transition:.2s;
+  }
+  .btn-yes{background:linear-gradient(135deg,#22d3ee,#38bdf8);color:#04141a;flex:1}
+  .btn-no{background:var(--surface-2);color:var(--text);border:1px solid var(--line);flex:1}
+  .btn:hover{transform:translateY(-2px)}
+
+  .prefs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .pref-pill{font-size:12px;padding:6px 12px;border-radius:999px;background:rgba(245,196,81,.12);border:1px solid rgba(245,196,81,.35);color:var(--gold)}
+
+  /* ---------- Shop ---------- */
+  .section-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+  .section-head h2{font-size:26px}
+  .search{display:flex;gap:10px;flex-wrap:wrap}
+  .search input{
+    font-family:inherit;background:var(--surface);border:1px solid var(--line);color:var(--text);
+    padding:12px 16px;border-radius:12px;min-width:240px;font-size:14px;outline:none;
+  }
+  .search input:focus{border-color:var(--accent)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:18px}
+  .product{
+    background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--line);
+    border-radius:18px;overflow:hidden;transition:.3s;cursor:pointer;position:relative;
+  }
+  .product:hover{transform:translateY(-6px);border-color:rgba(34,211,238,.4);box-shadow:var(--shadow)}
+  .product .imgwrap{aspect-ratio:1/1;background:#f4f5f7;overflow:hidden}
+  .product img{width:100%;height:100%;object-fit:cover;transition:.4s}
+  .product:hover img{transform:scale(1.06)}
+  .match{position:absolute;top:12px;left:12px;font-size:10.5px;font-weight:600;letter-spacing:.05em;
+    background:linear-gradient(135deg,var(--gold),#f0a93b);color:#231803;padding:6px 10px;border-radius:999px}
+  .product .info{padding:14px 16px 18px}
+  .product .name{font-size:14.5px;font-weight:500;margin-bottom:6px}
+  .product .cat{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  .product .price{font-family:'Space Grotesk';font-size:18px;font-weight:600;margin-top:8px}
+  .empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:40px 0}
+
+  /* ---------- Advisor ---------- */
+  .advisor{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  @media(max-width:820px){.advisor{grid-template-columns:1fr}}
+  .upload{
+    border:1.5px dashed var(--line);border-radius:16px;aspect-ratio:4/3;display:grid;place-items:center;
+    text-align:center;color:var(--muted);cursor:pointer;transition:.25s;overflow:hidden;background:rgba(15,23,42,.4)
+  }
+  .upload:hover{border-color:var(--accent);color:var(--text)}
+  .upload img{width:100%;height:100%;object-fit:cover}
+  .field{margin-top:16px}
+  .field label{display:block;font-size:13px;color:var(--muted);margin-bottom:7px}
+  .field input{width:100%;font-family:inherit;background:var(--surface);border:1px solid var(--line);color:var(--text);padding:12px 14px;border-radius:12px;font-size:14px;outline:none}
+  .field input:focus{border-color:var(--accent)}
+  .analyze{width:100%;margin-top:18px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:#04141a;font-weight:600;border:0;padding:14px;border-radius:12px;cursor:pointer;font-family:inherit;font-size:15px;transition:.2s}
+  .analyze:hover{transform:translateY(-2px)}
+  .result{display:none;animation:fade .5s ease}
+  .result.show{display:block}
+  .metric{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+  .metric:last-child{border-bottom:0}
+  .metric .k{font-size:13.5px;color:var(--muted)}
+  .metric .v{font-family:'Space Grotesk';font-size:20px;font-weight:600}
+  .verdict{margin-top:18px;padding:18px;border-radius:14px;text-align:center;font-weight:600;font-size:17px}
+  .verdict.good{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.4);color:#4ade80}
+  .verdict.mid{background:rgba(245,196,81,.12);border:1px solid rgba(245,196,81,.4);color:var(--gold)}
+  .verdict.bad{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.4);color:#f87171}
+  .verdict small{display:block;font-weight:400;font-size:13px;color:var(--muted);margin-top:6px}
+
+  /* ---------- Hindsight ---------- */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
+  .stat{
+    background:var(--glass);backdrop-filter:blur(16px);border:1px solid var(--line);
+    border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);
+  }
+  .stat .label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+  .stat .num{font-family:'Space Grotesk';font-size:32px;font-weight:700;margin-top:10px;line-height:1}
+  .stat .note{font-size:12.5px;color:var(--muted);margin-top:8px}
+  .stat.save .num{color:#4ade80}
+  .stat.style .num{color:var(--gold);text-transform:capitalize}
+  .timeline{display:flex;flex-direction:column;gap:0;margin-top:16px}
+  .tl{display:flex;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+  .tl:last-child{border-bottom:0}
+  .tl .dot{width:38px;height:38px;border-radius:11px;flex:none;display:grid;place-items:center;font-size:16px;border:1px solid var(--line)}
+  .tl .dot.like{background:rgba(34,211,238,.12);border-color:rgba(34,211,238,.3)}
+  .tl .dot.good{background:rgba(34,197,94,.12);border-color:rgba(34,197,94,.35)}
+  .tl .dot.mid{background:rgba(245,196,81,.12);border-color:rgba(245,196,81,.35)}
+  .tl .dot.bad{background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.35)}
+  .tl .body{flex:1}
+  .tl .ttl{font-size:14.5px;font-weight:500}
+  .tl .meta{font-size:12.5px;color:var(--muted);margin-top:3px}
+  .tl .when{font-size:11.5px;color:var(--muted);white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">A</div>
+      <div>AURA<small>AI Personal Stylist</small></div>
+    </div>
+    <nav class="nav">
+      <button class="active" data-screen="stylist">Stylist</button>
+      <button data-screen="shop">Shop</button>
+      <button data-screen="advisor">Smart Spend</button>
+      <button data-screen="hindsight">Hindsight</button>
+    </nav>
+  </header>
+
+  <!-- ============ STYLIST ============ -->
+  <section class="screen active" id="stylist">
+    <div class="stage">
+      <!-- Model -->
+      <div class="model-card">
+        <span class="model-tag" id="modelTag">Your Look</span>
+        <div class="pedestal">
+          <img class="model-img" id="modelImg" src="images/look-smart.png" alt="Styled male model wearing the recommended outfit" />
+        </div>
+        <div class="look-name">Now styling: <b id="lookName">Smart Casual</b></div>
+      </div>
+
+      <!-- Panel -->
+      <div class="panel">
+        <div class="card">
+          <h2>Talk to your stylist</h2>
+          <p class="sub">Tap the mic and tell me where you&apos;re headed — or pick a vibe below.</p>
+
+          <div class="chat" id="chat"></div>
+
+          <div class="controls">
+            <button class="mic" id="mic" aria-label="Speak to the stylist">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/>
+              </svg>
+            </button>
+            <span class="mic-hint" id="micHint">Tap to speak</span>
+          </div>
+
+          <div class="quick">
+            <button class="chip" data-occasion="office">Office meeting</button>
+            <button class="chip" data-occasion="party">Night party</button>
+            <button class="chip" data-occasion="casual">Casual hangout</button>
+            <button class="chip" data-occasion="smart">Date night</button>
+          </div>
+
+          <div class="feedback">
+            <button class="btn btn-yes" id="likeBtn">👍 Love it</button>
+            <button class="btn btn-no" id="dislikeBtn">Show another</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 style="font-size:16px">Your style memory</h2>
+          <p class="sub" style="margin-bottom:10px">Learned from your feedback &amp; saved on this device.</p>
+          <div class="prefs" id="prefs"><span class="muted" style="font-size:13px">No preferences yet — start styling!</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SHOP ============ -->
+  <section class="screen" id="shop">
+    <div class="section-head">
+      <div>
+        <h2>Curated for you</h2>
+        <p class="muted" style="font-size:14px;margin-top:4px">Try: <i>“party outfit under 3000”</i> or <i>“formal”</i></p>
+      </div>
+      <div class="search">
+        <input id="shopSearch" placeholder="Search outfits, e.g. party under 3000" />
+      </div>
+    </div>
+    <div class="grid" id="shopGrid"></div>
+  </section>
+
+  <!-- ============ ADVISOR ============ -->
+  <section class="screen" id="advisor">
+    <div class="section-head"><div><h2>Smart Spend Advisor</h2><p class="muted" style="font-size:14px;margin-top:4px">Find out if a purchase is actually worth it.</p></div></div>
+    <div class="advisor">
+      <div class="card">
+        <label class="upload" id="upload">
+          <span id="uploadText">📷 Upload clothing image</span>
+          <input type="file" id="fileInput" accept="image/*" hidden />
+        </label>
+        <div class="field">
+          <label>Price (₹)</label>
+          <input type="number" id="priceInput" placeholder="e.g. 2499" />
+        </div>
+        <div class="field">
+          <label>How often will you wear it?</label>
+          <input type="text" id="freqInput" placeholder="daily / weekly / rarely" value="weekly" />
+        </div>
+        <button class="analyze" id="analyzeBtn">Analyze purchase</button>
+      </div>
+
+      <div class="card result" id="result">
+        <h2 style="font-size:18px;margin-bottom:10px">Analysis</h2>
+        <div class="metric"><span class="k">Estimated wears (1 year)</span><span class="v" id="mWears">—</span></div>
+        <div class="metric"><span class="k">Price</span><span class="v" id="mPrice">—</span></div>
+        <div class="metric"><span class="k">Cost per wear</span><span class="v" id="mCPW">—</span></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HINDSIGHT ============ -->
+  <section class="screen" id="hindsight">
+    <div class="section-head">
+      <div>
+        <h2>Hindsight</h2>
+        <p class="muted" style="font-size:14px;margin-top:4px">What your past decisions taught Aura — saved on this device.</p>
+      </div>
+      <button class="btn btn-no" id="clearHindsight" style="flex:none;padding:10px 16px">Clear memory</button>
+    </div>
+
+    <div class="stats" id="hStats"></div>
+
+    <div class="card" style="margin-top:22px">
+      <h2 style="font-size:18px;margin-bottom:4px">Memory timeline</h2>
+      <p class="sub">Every look you loved and every purchase you weighed.</p>
+      <div class="timeline" id="timeline">
+        <div class="empty" style="padding:24px 0">No memories yet. Love a look or analyze a purchase to build your Hindsight.</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ================= DATA ================= */
+const LOOKS = {
+  office:{name:"Sharp Professional", img:"images/look-office.png", tag:"Office Ready",
+    line:"Here&apos;s a sharp professional look — a tailored navy suit with a crisp white shirt. Confident and meeting-ready. Do you like it?", style:["formal","dark"]},
+  party:{name:"Night Out", img:"images/look-party.png", tag:"Party Mode",
+    line:"For the party I&apos;ve gone with a sleek all-black fit — effortless and bold. What do you think?", style:["party","dark"]},
+  casual:{name:"Everyday Casual", img:"images/look-casual.png", tag:"Relaxed",
+    line:"An easy white tee with denim and clean sneakers — comfortable but put-together. Like it?", style:["casual","light"]},
+  smart:{name:"Smart Casual", img:"images/look-smart.png", tag:"Smart Casual",
+    line:"A beige blazer over a light shirt with chinos — smart, warm and date-night friendly. How&apos;s this?", style:["smart","light"]}
+};
+const ORDER = ["smart","office","casual","party"];
+
+const PRODUCTS = [
+  {name:"Tailored Navy Blazer", cat:"formal", price:4299, img:"images/prod-navy-blazer.png", tags:["office","formal","party"]},
+  {name:"Crisp White Shirt", cat:"formal", price:1499, img:"images/prod-white-shirt.png", tags:["office","formal","smart"]},
+  {name:"Beige Chino Trousers", cat:"smart", price:1899, img:"images/prod-chinos.png", tags:["smart","casual"]},
+  {name:"Classic Denim Jacket", cat:"casual", price:2799, img:"images/prod-denim-jacket.png", tags:["casual","party"]},
+  {name:"Premium Black Tee", cat:"casual", price:999, img:"images/prod-black-tee.png", tags:["casual","party"]},
+  {name:"Brown Leather Shoes", cat:"formal", price:3499, img:"images/prod-leather-shoes.png", tags:["office","formal","smart"]}
+];
+
+/* ================= STATE ================= */
+const store = {
+  get prefs(){ try{return JSON.parse(localStorage.getItem("aura_prefs")||"{}")}catch(e){return {}} },
+  set prefs(v){ localStorage.setItem("aura_prefs", JSON.stringify(v)); },
+  get history(){ try{return JSON.parse(localStorage.getItem("aura_history")||"[]")}catch(e){return []} },
+  set history(v){ localStorage.setItem("aura_history", JSON.stringify(v)); }
+};
+function logHistory(entry){
+  const h = store.history;
+  h.unshift(Object.assign({ts:Date.now()}, entry));
+  store.history = h.slice(0,50);
+  renderHindsight();
+}
+let current = "smart";
+let lastDisliked = null;
+
+/* ================= NAV ================= */
+document.querySelectorAll(".nav button").forEach(b=>{
+  b.addEventListener("click",()=>{
+    document.querySelectorAll(".nav button").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+    document.getElementById(b.dataset.screen).classList.add("active");
+  });
+});
+
+/* ================= STYLIST ================= */
+const chatEl = document.getElementById("chat");
+const modelImg = document.getElementById("modelImg");
+
+function addBubble(text, who="ai", typing=false){
+  const b = document.createElement("div");
+  b.className = "bubble "+who;
+  if(typing){ b.innerHTML = '<span class="typing"><span></span><span></span><span></span></span>'; }
+  else { b.innerHTML = text; }
+  chatEl.appendChild(b);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  // keep chat short
+  while(chatEl.children.length>6) chatEl.removeChild(chatEl.firstChild);
+  return b;
+}
+
+function typeInto(el, html){
+  el.classList.remove("ai");el.classList.add("ai");
+  el.innerHTML="";
+  const tmp=document.createElement("div");tmp.innerHTML=html;
+  const text=tmp.textContent;
+  let i=0;
+  (function step(){
+    el.textContent=text.slice(0,i++);
+    chatEl.scrollTop=chatEl.scrollHeight;
+    if(i<=text.length) setTimeout(step, 18);
+  })();
+}
+
+function speak(text){
+  if(!("speechSynthesis" in window)) return;
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.rate=1.02;u.pitch=1;u.lang="en-US";
+  const v=speechSynthesis.getVoices().find(x=>/en/i.test(x.lang));
+  if(v)u.voice=v;
+  speechSynthesis.speak(u);
+}
+
+function showLook(key, userText){
+  current = key;
+  const look = LOOKS[key];
+  if(userText) addBubble(userText, "user");
+  document.getElementById("modelTag").textContent = look.tag;
+  document.getElementById("lookName").textContent = look.name;
+
+  modelImg.classList.add("swapping");
+  setTimeout(()=>{ modelImg.src = look.img; modelImg.classList.remove("swapping"); }, 400);
+
+  const thinking = addBubble("", "ai", true);
+  setTimeout(()=>{
+    typeInto(thinking, look.line);
+    speak(stripHtml(look.line));
+  }, 700);
+}
+
+function stripHtml(s){const d=document.createElement("div");d.innerHTML=s;return d.textContent;}
+
+/* occasion detection from free speech */
+function detectOccasion(text){
+  text=text.toLowerCase();
+  if(/(office|meeting|work|interview|presentation|business|formal)/.test(text)) return "office";
+  if(/(party|club|night|celebrat|dance|birthday)/.test(text)) return "party";
+  if(/(casual|hangout|chill|relax|weekend|everyday|friends)/.test(text)) return "casual";
+  if(/(date|dinner|smart|brunch|wedding|festive)/.test(text)) return "smart";
+  return null;
+}
+
+/* feedback */
+function savePref(key){
+  const p = store.prefs;
+  LOOKS[key].style.forEach(s=>{ p[s]=(p[s]||0)+1; });
+  store.prefs = p;
+  renderPrefs();
+}
+function renderPrefs(){
+  const p = store.prefs;
+  const el = document.getElementById("prefs");
+  const entries = Object.entries(p).sort((a,b)=>b[1]-a[1]);
+  if(!entries.length){ el.innerHTML='<span class="muted" style="font-size:13px">No preferences yet — start styling!</span>'; return; }
+  el.innerHTML = entries.map(([k,v])=>`<span class="pref-pill">${k} · ${v}</span>`).join("");
+}
+
+/* recommend a different outfit, biased by prefs */
+function nextLook(exclude){
+  const p = store.prefs;
+  const scored = ORDER.filter(k=>k!==exclude).map(k=>{
+    let s = LOOKS[k].style.reduce((a,st)=>a+(p[st]||0),0);
+    return {k, s:s + Math.random()};
+  }).sort((a,b)=>b.s-a.s);
+  return scored[0].k;
+}
+
+document.querySelectorAll(".chip").forEach(c=>{
+  c.addEventListener("click",()=> showLook(c.dataset.occasion, c.textContent));
+});
+
+document.getElementById("likeBtn").addEventListener("click",()=>{
+  savePref(current);
+  logHistory({type:"like", title:LOOKS[current].name, style:LOOKS[current].style.join(" · ")});
+  const b=addBubble("", "ai", true);
+  setTimeout(()=>{const m="Love that you love it — I&apos;ll remember your taste for next time.";typeInto(b,m);speak(stripHtml(m));},500);
+});
+document.getElementById("dislikeBtn").addEventListener("click",()=>{
+  const nxt = nextLook(current);
+  showLook(nxt, "Hmm, show me another option");
+});
+
+/* ============ VOICE ============ */
+const mic = document.getElementById("mic");
+const micHint = document.getElementById("micHint");
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recog = null;
+if(SR){
+  recog = new SR();
+  recog.lang="en-US"; recog.interimResults=false; recog.maxAlternatives=1;
+  recog.onstart=()=>{ mic.classList.add("listening"); micHint.textContent="Listening…"; };
+  recog.onend=()=>{ mic.classList.remove("listening"); micHint.textContent="Tap to speak"; };
+  recog.onerror=()=>{ mic.classList.remove("listening"); micHint.textContent="Mic blocked — use chips"; };
+  recog.onresult=(e)=>{
+    const text=e.results[0][0].transcript;
+    handleVoice(text);
+  };
+}else{
+  micHint.textContent="Voice not supported — tap a vibe";
+}
+
+function handleVoice(text){
+  const t=text.toLowerCase().trim();
+  if(/^(yes|yeah|yep|i like|love|perfect|nice)\b/.test(t)){
+    savePref(current);
+    logHistory({type:"like", title:LOOKS[current].name, style:LOOKS[current].style.join(" · ")});
+    const b=addBubble(text,"user"); const r=addBubble("","ai",true);
+    setTimeout(()=>{const m="Great — saved to your style memory!";typeInto(r,m);speak(stripHtml(m));},400);
+    return;
+  }
+  if(/^(no|nope|nah|change|different|another)\b/.test(t)){
+    addBubble(text,"user");
+    const nxt=nextLook(current);
+    showLook(nxt);
+    return;
+  }
+  const occ = detectOccasion(t);
+  if(occ){ showLook(occ, text); }
+  else {
+    addBubble(text,"user");
+    const r=addBubble("","ai",true);
+    setTimeout(()=>{const m="Tell me the occasion — like office, party, casual or a date — and I&apos;ll style you.";typeInto(r,m);speak(stripHtml(m));},500);
+  }
+}
+
+mic.addEventListener("click",()=>{
+  if(!recog){ showLook("party","(demo) night party"); return; }
+  try{ recog.start(); }catch(e){}
+});
+
+/* ============ SHOP ============ */
+const shopGrid = document.getElementById("shopGrid");
+function bestTags(){ const p=store.prefs; return Object.keys(p).sort((a,b)=>p[b]-p[a]); }
+function renderShop(list){
+  const top = bestTags();
+  if(!list.length){ shopGrid.innerHTML='<div class="empty">No matches — try “formal” or “party under 3000”.</div>'; return; }
+  shopGrid.innerHTML = list.map(p=>{
+    const match = p.tags.some(t=>top.includes(t)) || top.length===0;
+    return `<div class="product">
+      ${match?'<span class="match">★ Best match for you</span>':''}
+      <div class="imgwrap"><img src="${p.img}" alt="${p.name}"/></div>
+      <div class="info">
+        <div class="cat">${p.cat}</div>
+        <div class="name">${p.name}</div>
+        <div class="price">₹${p.price.toLocaleString('en-IN')}</div>
+      </div>
+    </div>`;
+  }).join("");
+}
+function filterShop(q){
+  q=q.toLowerCase();
+  let max=Infinity;
+  const pm=q.match(/under\s*(\d+)/); if(pm)max=+pm[1];
+  const cats=["party","formal","office","casual","smart"];
+  const wanted=cats.filter(c=>q.includes(c));
+  const list=PRODUCTS.filter(p=>{
+    const okPrice=p.price<=max;
+    const okCat=wanted.length? wanted.some(w=>p.tags.includes(w)||p.cat===w):true;
+    return okPrice&&okCat;
+  });
+  renderShop(list);
+}
+document.getElementById("shopSearch").addEventListener("input",e=>filterShop(e.target.value));
+
+/* ============ ADVISOR ============ */
+const fileInput=document.getElementById("fileInput");
+const upload=document.getElementById("upload");
+upload.addEventListener("click",()=>fileInput.click());
+fileInput.addEventListener("change",e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const url=URL.createObjectURL(f);
+  upload.innerHTML=`<img src="${url}" alt="uploaded clothing"/>`;
+});
+document.getElementById("analyzeBtn").addEventListener("click",()=>{
+  const price=+document.getElementById("priceInput").value;
+  const freq=document.getElementById("freqInput").value.toLowerCase();
+  if(!price||price<=0){ document.getElementById("priceInput").focus(); return; }
+  let wears = /dai/.test(freq)?260 : /week/.test(freq)?52 : /month/.test(freq)?12 : /rare|occasion/.test(freq)?4 : 30;
+  const cpw=price/wears;
+  document.getElementById("mWears").textContent=wears+"×";
+  document.getElementById("mPrice").textContent="₹"+price.toLocaleString('en-IN');
+  document.getElementById("mCPW").textContent="₹"+cpw.toFixed(1);
+  const v=document.getElementById("verdict");
+  let verdict;
+  if(cpw<=20){ verdict="good"; v.className="verdict good"; v.innerHTML='✔ Worth Buying<small>Low cost per wear — this earns its place in your wardrobe.</small>'; }
+  else if(cpw<=80){ verdict="mid"; v.className="verdict mid"; v.innerHTML='⚠ Think Again<small>Reasonable, but make sure you&apos;ll really wear it this often.</small>'; }
+  else { verdict="bad"; v.className="verdict bad"; v.innerHTML='✘ Not Worth It<small>High cost per wear — consider a more versatile piece.</small>'; }
+  document.getElementById("result").classList.add("show");
+  logHistory({type:"spend", title:"Purchase analysis", price, cpw:+cpw.toFixed(1), wears, verdict});
+});
+
+/* ============ HINDSIGHT ============ */
+function timeAgo(ts){
+  const s=Math.floor((Date.now()-ts)/1000);
+  if(s<60)return "just now";
+  const m=Math.floor(s/60); if(m<60)return m+"m ago";
+  const h=Math.floor(m/60); if(h<24)return h+"h ago";
+  const d=Math.floor(h/24); return d+(d===1?" day ago":" days ago");
+}
+const VERDICT_ICON={good:"✓",mid:"!",bad:"✕"};
+function renderHindsight(){
+  const h=store.history;
+  const statsEl=document.getElementById("hStats");
+  const tlEl=document.getElementById("timeline");
+
+  const likes=h.filter(e=>e.type==="like");
+  const spends=h.filter(e=>e.type==="spend");
+  const avoided=spends.filter(e=>e.verdict==="bad");
+  const saved=avoided.reduce((a,e)=>a+(e.price||0),0);
+  const prefs=store.prefs;
+  const topStyle=Object.entries(prefs).sort((a,b)=>b[1]-a[1])[0];
+
+  statsEl.innerHTML=`
+    <div class="stat save">
+      <div class="label">Smart savings</div>
+      <div class="num">₹${saved.toLocaleString('en-IN')}</div>
+      <div class="note">${avoided.length} buy${avoided.length===1?"":"s"} Aura flagged as not worth it</div>
+    </div>
+    <div class="stat style">
+      <div class="label">Your signature</div>
+      <div class="num">${topStyle?topStyle[0]:"—"}</div>
+      <div class="note">${topStyle?("Loved "+topStyle[1]+" time"+(topStyle[1]===1?"":"s")):"Love a look to learn your taste"}</div>
+    </div>
+    <div class="stat">
+      <div class="label">Looks loved</div>
+      <div class="num">${likes.length}</div>
+      <div class="note">Outfits saved to your style memory</div>
+    </div>
+    <div class="stat">
+      <div class="label">Purchases weighed</div>
+      <div class="num">${spends.length}</div>
+      <div class="note">Decisions thought through with Aura</div>
+    </div>`;
+
+  if(!h.length){
+    tlEl.innerHTML='<div class="empty" style="padding:24px 0">No memories yet. Love a look or analyze a purchase to build your Hindsight.</div>';
+    return;
+  }
+  tlEl.innerHTML=h.map(e=>{
+    if(e.type==="like"){
+      return `<div class="tl"><div class="dot like">★</div>
+        <div class="body"><div class="ttl">Loved “${e.title}”</div>
+        <div class="meta">Style: ${e.style}</div></div>
+        <div class="when">${timeAgo(e.ts)}</div></div>`;
+    }
+    const label=e.verdict==="good"?"Worth Buying":e.verdict==="mid"?"Think Again":"Not Worth It";
+    return `<div class="tl"><div class="dot ${e.verdict}">${VERDICT_ICON[e.verdict]||"•"}</div>
+      <div class="body"><div class="ttl">${label} · ₹${(e.price||0).toLocaleString('en-IN')}</div>
+      <div class="meta">₹${e.cpw}/wear over ~${e.wears} wears</div></div>
+      <div class="when">${timeAgo(e.ts)}</div></div>`;
+  }).join("");
+}
+document.getElementById("clearHindsight").addEventListener("click",()=>{
+  store.history=[];
+  renderHindsight();
+});
+
+/* ============ INIT ============ */
+renderPrefs();
+renderShop(PRODUCTS);
+renderHindsight();
+setTimeout(()=>{
+  const b=addBubble("","ai",true);
+  setTimeout(()=>{const m="Hey! I&apos;m Aura, your personal stylist. Where are you headed today?";typeInto(b,m);},600);
+},400);
+if("speechSynthesis" in window){ speechSynthesis.onvoiceschanged=()=>{}; }
+</script>
+</body>
+</html>
